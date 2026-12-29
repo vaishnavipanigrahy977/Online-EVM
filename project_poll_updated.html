@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Poll</title>
+<style>
+:root{--green:#075e54;--mint:#d9fdd3;--bg:#efeae2;--ink:#17252b;--muted:#66777d;--line:#e4e9e7;--white:#fff;--blue:#2588e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:24px}
+.shell{width:min(100%,760px);background:#f7f9f7;border-radius:24px;overflow:hidden;box-shadow:0 18px 55px #263b3526}
+.top{background:var(--green);color:white;padding:22px 28px;display:flex;align-items:center;gap:14px}
+.logo{height:46px;width:46px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;font-size:23px}
+.top h1{font-size:19px;margin:0 0 3px}.top p{font-size:12px;margin:0;color:#d4eee9}
+.content{padding:26px 30px}
+.intro{background:#e7f5e7;border:1px solid #d5ebd7;border-radius:16px;padding:18px;margin-bottom:22px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.11em;color:var(--green);text-transform:uppercase}
+.intro h2{font-size:22px;margin:7px 0 5px}.intro p{margin:0;color:#4e625a;font-size:14px;line-height:1.5}
+.question{font-size:17px;font-weight:750;margin:20px 2px 5px}.hint{font-size:14px;color:var(--muted);margin:0 2px 17px}
+.options{display:grid;gap:13px}
+.option{background:white;border:1.5px solid var(--line);border-radius:18px;padding:17px 18px;display:grid;grid-template-columns:30px 42px minmax(0,1fr);column-gap:13px;row-gap:12px;align-items:center;cursor:pointer;transition:border-color .18s,background .18s,transform .18s;text-align:left;width:100%;color:inherit;font:inherit;min-width:0}
+.option:hover:not(:disabled){border-color:#9bc7b8;transform:translateY(-1px)}
+.option.selected{border-color:#91bdae;background:#f8fffb;box-shadow:0 0 0 1px #91bdae}
+.option:disabled{cursor:default;opacity:1}
+.radio{height:22px;width:22px;border:2px solid #aab8b2;border-radius:50%;flex:none;display:grid;place-items:center;grid-column:1;grid-row:1}
+.selected .radio{border-color:var(--green)}.selected .radio:after{content:"";height:10px;width:10px;background:var(--green);border-radius:50%}
+.emoji{font-size:25px;width:38px;text-align:center;grid-column:2;grid-row:1}
+.info{min-width:0;grid-column:3;grid-row:1}
+.name{display:block;font-size:18px;font-weight:750;line-height:1.25}
+.desc{display:block;font-size:14px;color:var(--muted);margin-top:5px;line-height:1.4}
+.card-votes{grid-column:1/-1;padding:1px 0 0 0;margin-left:0}
+.vote-count{display:block;font-size:13px;font-weight:750;color:#354b50;margin-bottom:8px}
+.track{display:block;height:10px;border-radius:99px;background:#e8eef2;overflow:hidden;width:100%}
+.bar{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .35s ease}
+.actions{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:20px}
+.vote,.close-voting,.restart-voting{border:0;color:white;font-weight:750;border-radius:999px;padding:13px 24px;cursor:pointer;font:inherit;font-size:14px}
+.vote{background:var(--green)}.close-voting{background:#31434a}.restart-voting{background:#e5f1ec;color:var(--green);border:1px solid #a9cbbd}
+.vote:disabled,.close-voting:disabled,.restart-voting:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:12px;color:var(--muted)}
+.results{display:none;margin-top:25px;border-top:1px solid var(--line);padding-top:21px}
+.results.show{display:block}
+.result-banner{background:#e7f5e7;border:1px solid #d5ebd7;border-radius:16px;padding:18px;margin-bottom:17px}
+.result-banner h3{font-size:20px;margin:0 0 6px}.result-banner p{margin:0;color:#4e625a;font-size:13px;line-height:1.5}
+.result-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.result-head strong{font-size:15px}.total{font-size:12px;color:var(--muted)}
+.result{margin:13px 0}.rline{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:7px}
+.rname{font-weight:700}.pct{color:var(--muted);white-space:nowrap}
+.result .track{height:11px}.result .bar{background:linear-gradient(90deg,#20a477,#2588e8)}
+.winner{color:#9a6a00;font-weight:800}.crown{margin-right:5px}
+.note{font-size:12px;color:#718078;line-height:1.5;margin:17px 2px 0}
+.footer{padding:14px 22px;background:#f0f4f1;color:#7a8982;text-align:center;font-size:11px}
+.confetti{position:fixed;top:-16px;width:9px;height:14px;z-index:20;pointer-events:none;animation:fall var(--duration) linear forwards;transform:rotate(var(--rotate))}
+@keyframes fall{to{transform:translate3d(var(--drift),110vh,0) rotate(780deg);opacity:.9}}
+@media(max-width:560px){
+ body{padding:0;background:#f7f9f7}.shell{width:100%;min-height:100vh;border-radius:0}
+ .content{padding:20px 16px}.top{padding:19px 18px}
+ .option{padding:15px 13px;grid-template-columns:26px 35px minmax(0,1fr);column-gap:9px}
+ .name{font-size:16px}.desc{font-size:13px}
+ .intro h2{font-size:20px}
+ .actions{gap:10px}.vote,.close-voting,.restart-voting{padding:12px 18px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}.confetti{display:none}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><div class="logo">☑</div><div><h1>Project Poll</h1><p>A quick community vote · WhatsApp-style poll</p></div></header>
+<section class="content">
+<div class="intro"><div class="kicker">Your opinion matters</div><h2>Which project should we explore?</h2><p>Choose your favourite project below. Each project can receive up to 50 votes.</p></div>
+<div class="question">Select one option</div><p class="hint">Tap any project to vote instantly. Each project has its own limit of 50 votes, so you can vote for different projects independently.</p>
+<div class="options" id="options">
+<button class="option" type="button" data-index="0" aria-pressed="false"><span class="radio"></span><span class="emoji">🌿</span><span class="info"><span class="name">WellNote</span><span class="desc">A Calmer way to Understand health</span></span><span class="card-votes"><span class="vote-count" id="count-0">0/50</span><span class="track"><span class="bar" id="bar-0"></span></span></span></button>
+<button class="option" type="button" data-index="1" aria-pressed="false"><span class="radio"></span><span class="emoji">🌍</span><span class="info"><span class="name">World Explorer</span><span class="desc">Explore Countries and capitals</span></span><span class="card-votes"><span class="vote-count" id="count-1">0/50</span><span class="track"><span class="bar" id="bar-1"></span></span></span></button>
+<button class="option" type="button" data-index="2" aria-pressed="false"><span class="radio"></span><span class="emoji">🪆</span><span class="info"><span class="name">Doll House</span><span class="desc">Horror House</span></span><span class="card-votes"><span class="vote-count" id="count-2">0/50</span><span class="track"><span class="bar" id="bar-2"></span></span></span></button>
+<button class="option" type="button" data-index="3" aria-pressed="false"><span class="radio"></span><span class="emoji">🏚️</span><span class="info"><span class="name">Mohan's Haunted House</span><span class="desc">Haunted mansion</span></span><span class="card-votes"><span class="vote-count" id="count-3">0/50</span><span class="track"><span class="bar" id="bar-3"></span></span></span></button>
+<button class="option" type="button" data-index="4" aria-pressed="false"><span class="radio"></span><span class="emoji">✨</span><span class="info"><span class="name">Orion</span><span class="desc">AI Research Assistant</span></span><span class="card-votes"><span class="vote-count" id="count-4">0/50</span><span class="track"><span class="bar" id="bar-4"></span></span></span></button>
+</div>
+<div class="actions">
+<button class="close-voting" id="closeVoting" type="button">Close Voting</button>
+<button class="restart-voting" id="restartVoting" type="button">↻ Restart voting</button>
+<span class="status" id="status" aria-live="polite">0 votes submitted · 50 votes allowed per project</span>
+</div>
+<section class="results" id="results" aria-live="polite">
+<div class="result-banner"><h3>🏆 Final results</h3><p>Voting is now closed. Thank you to everyone who participated!</p></div>
+<div class="result-head"><strong>Project standings</strong><span class="total" id="total">0 votes</span></div>
+<div id="finalBars"></div>
+</section>
+<p class="note" id="note">Demo poll: votes are saved only in this browser on this device. Each project has an independent limit of 50 votes (250 votes maximum across all five projects). Votes are not shared or synchronised with other voters.</p>
+</section>
+<footer class="footer">Made for quick, simple project voting</footer>
+</main>
+<script>
+"use strict";
+const projects=[
+ {name:"WellNote",desc:"A Calmer way to Understand health"},
+ {name:"World Explorer",desc:"Explore Countries and capitals"},
+ {name:"Doll House",desc:"Horror House"},
+ {name:"Mohan's Haunted House",desc:"Haunted mansion"},
+ {name:"Orion",desc:"AI Research Assistant"}
+];
+const key="project-poll-v1";
+const closedKey="project-poll-closed-v1";
+const MAX_VOTES=50; // Per-project limit
+function readVotes(){
+ try{
+  const value=JSON.parse(localStorage.getItem(key)||"[0,0,0,0,0]");
+  if(!Array.isArray(value)||value.length!==5)return [0,0,0,0,0];
+  const cleaned=value.map(v=>Number.isFinite(Number(v))?Math.max(0,Math.floor(Number(v))):0);
+  return cleaned.map(v=>Math.min(v,MAX_VOTES));
+ }catch{return [0,0,0,0,0];}
+}
+let votes=readVotes();
+let closed=localStorage.getItem(closedKey)==="true";
+let totalVotes=()=>votes.reduce((a,b)=>a+b,0);
+const buttons=[...document.querySelectorAll(".option")];
+const closeBtn=document.getElementById("closeVoting");
+const restartBtn=document.getElementById("restartVoting");
+const results=document.getElementById("results");
+const status=document.getElementById("status");
+function save(){localStorage.setItem(key,JSON.stringify(votes));}
+function renderCards(){
+ votes.forEach((count,i)=>{
+  document.getElementById("count-"+i).textContent=count+"/"+MAX_VOTES;
+  document.getElementById("bar-"+i).style.width=(Math.min(count,MAX_VOTES)/MAX_VOTES*100)+"%";
+ });
+ const total=totalVotes();
+ status.textContent=closed?"Voting closed":total+" total votes submitted · 50 votes allowed per project";
+ buttons.forEach(b=>{
+  const index=Number(b.dataset.index);
+  b.disabled=closed||votes[index]>=MAX_VOTES;
+  b.setAttribute("aria-label",projects[index].name+" · "+votes[index]+" of "+MAX_VOTES+" votes"+(votes[index]>=MAX_VOTES?" · limit reached":" · vote now"));
+ });
+ closeBtn.disabled=closed;
+ restartBtn.disabled=false;
+}
+function renderFinalResults(){
+ const total=totalVotes();
+ document.getElementById("total").textContent=total+" "+(total===1?"vote":"votes")+" · up to 50 per project";
+ const highest=Math.max(...votes);
+ document.getElementById("finalBars").innerHTML=projects.map((p,i)=>{
+  const pct=total?Math.round(votes[i]/total*100):0;
+  const winner=total>0&&votes[i]===highest;
+  return `<div class="result"><div class="rline"><span class="rname ${winner?"winner":""}">${winner?'<span class="crown">👑</span>':""}${p.name}</span><span class="pct">${votes[i]}/${MAX_VOTES} votes · ${pct}%</span></div><div class="track"><div class="bar" style="width:${total?votes[i]/total*100:0}%"></div></div></div>`;
+ }).join("");
+ results.classList.add("show");
+}
+function celebrate(){
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const colors=["#ff5b6e","#ffc247","#27b5a0","#4387ed","#a66be0","#ff8b42","#79bd54"];
+ for(let i=0;i<115;i++){
+  const piece=document.createElement("i");
+  piece.className="confetti";
+  piece.style.left=(Math.random()*100)+"vw";
+  piece.style.backgroundColor=colors[i%colors.length];
+  piece.style.setProperty("--duration",(3+Math.random()*3)+"s");
+  piece.style.setProperty("--drift",((Math.random()-.5)*240)+"px");
+  piece.style.setProperty("--rotate",(Math.random()*360)+"deg");
+  piece.style.animationDelay=(Math.random()*1.4)+"s";
+  piece.style.borderRadius=Math.random()>.5?"50%":"2px";
+  document.body.appendChild(piece);
+  setTimeout(()=>piece.remove(),7500);
+ }
+}
+buttons.forEach(button=>button.addEventListener("click",()=>{
+ const projectIndex=Number(button.dataset.index);
+ if(closed||votes[projectIndex]>=MAX_VOTES)return;
+ votes[projectIndex]++;
+ save();
+ renderCards();
+ status.textContent="Vote recorded for "+projects[projectIndex].name+" · "+votes[projectIndex]+"/"+MAX_VOTES+" for this project · "+totalVotes()+" total votes";
+}));
+closeBtn.addEventListener("click",()=>{
+ if(closed)return;
+ closed=true;
+ localStorage.setItem(closedKey,"true");
+ renderCards();
+ renderFinalResults();
+ celebrate();
+ status.textContent="Voting is closed · Final results below";
+});
+restartBtn.addEventListener("click",()=>{
+ const message=closed
+  ? "Restart voting? This will clear the final results and all current votes for every project."
+  : "Restart voting? This will clear all votes submitted for every project.";
+ if(!window.confirm(message))return;
+ votes=[0,0,0,0,0];
+ closed=false;
+ localStorage.removeItem(key);
+ localStorage.removeItem(closedKey);
+ results.classList.remove("show");
+ document.getElementById("finalBars").innerHTML="";
+ renderCards();
+ status.textContent="Voting restarted · 0 votes submitted · 50 votes allowed per project";
+});
+renderCards();
+if(closed)renderFinalResults();
+</script>
+</body>
+</html>
